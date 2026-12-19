@@ -1,0 +1,13 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data: download from Kaggle (see README); generated files are recreated by main.py
+data/raw/
+data/processed/
+
+# Trained models and logs are recreated by `python main.py`
+results/models/
+*.log

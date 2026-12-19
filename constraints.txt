@@ -1,0 +1,10 @@
+# Version pins for machines whose Windows Application Control policy blocks the
+# newest native wheels (pandas 3.x, scikit-learn 1.9, TensorFlow 2.21 failed with
+# "DLL load failed ... An Application Control policy has blocked this file").
+# Every pin below still satisfies the lower bounds in requirements.txt.
+#
+#   python -m venv .venv
+#   .venv\Scripts\python.exe -m pip install -r requirements.txt -c constraints.txt
+pandas==2.2.2
+scikit-learn==1.5.2
+tensorflow==2.18.*
