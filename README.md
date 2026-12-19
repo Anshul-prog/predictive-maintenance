@@ -53,6 +53,9 @@ this file"), install with the pinned, older-but-compatible versions in `constrai
 pip install -r requirements.txt -c constraints.txt
 ```
 
+The pins do not always help: Smart App Control can block TensorFlow's native files outright, in which case the
+neural networks and the anomaly detector cannot run on that machine.
+
 TensorFlow uses a GPU automatically when one is visible. Native Windows builds of TensorFlow ≥ 2.11 are CPU-only
 (use WSL2 for GPU); the CPU is sufficient for FD001.
 
@@ -82,53 +85,52 @@ Outputs:
 python predict.py --engine_id 24 --subset FD001
 ```
 
-Real output from the last run (synthetic data):
+Real output on FD001 with `--model "Random Forest"` (needs no TensorFlow):
 
 ```
-Engine #1 has estimated 96 cycles remaining before maintenance.
+Engine #24 has estimated 21 cycles remaining before maintenance.
 
-  Model used    : Linear Regression (best from last training run)
-  Cycles seen   : 127 (prediction uses the last 30)
-  Status        : OK — no maintenance needed yet
-  True RUL      : 59 cycles (from RUL_FD001.txt; error +36.9)
-  Anomaly check : normal (reconstruction error 0.00658 vs threshold 0.00909)
-  NOTE          : models were trained on SYNTHETIC data (no real C-MAPSS files found).
+  Model used    : Random Forest
+  Cycles seen   : 186 (prediction uses the last 30)
+  Status        : WARNING — plan maintenance soon
+  True RUL      : 20 cycles (from RUL_FD001.txt; error +0.8)
 ```
 
-Use `--model GRU` (or any model name) to override the best model. It loads the saved model and the scaler fitted
-on the training data, takes the engine's last 30 test cycles, predicts, and also reports the autoencoder's anomaly
-verdict. Values of 125 or more are reported as `125+` because the training target is capped at 125. Note that
-individual predictions can be off by tens of cycles (see RMSE below) — the example above is a 37-cycle late miss.
+Without `--model`, the best model from the last training run is used. The script loads the saved model and the
+scaler fitted on the training data, takes the engine's last 30 test cycles and predicts; when TensorFlow is
+available it also reports the autoencoder's anomaly verdict. Values of 125 or more are reported as `125+` because
+the training target is capped at 125. The example above is a good case, not typical accuracy: individual
+predictions can be off by tens of cycles (see RMSE below). Trained models are not in the repository, so run
+`main.py` once first.
 
 ## Results
 
-Last run: `python main.py --subset FD001` on the **synthetic** fallback dataset (100 train engines, 100 test engines;
-80 / 20 train / validation split of the training engines). Metrics are on the last window of each of the 100 test
-engines; lower is better. Regenerate with your own data to update this table (`results/model_comparison.csv`).
+NASA C-MAPSS **FD001** (simulated turbofan engines): 100 training engines (20,631 rows), split 80 / 20 into train
+and validation, and 100 test engines (13,096 rows). Metrics are on the last window of each test engine; lower is
+better. The baseline row always predicts the average training RUL.
 
 | Model | RMSE | MAE | NASA score |
 |---|---:|---:|---:|
-| **Linear Regression** (best) | **23.32** | **19.06** | **2,828** |
-| Random Forest | 24.34 | 19.53 | 3,286 |
-| XGBoost | 24.75 | 19.88 | 4,148 |
-| LSTM | 26.39 | 20.53 | 4,615 |
-| GRU | 27.87 | 20.13 | 10,342 |
-| Transformer | 27.91 | 20.70 | 9,186 |
+| **Transformer** (best) | **14.45** | **10.46** | **416** |
+| GRU | 15.17 | 11.04 | 522 |
+| LSTM | 16.36 | 11.86 | 649 |
+| Random Forest | 16.86 | 12.02 | 893 |
+| XGBoost | 17.18 | 12.43 | 889 |
+| Linear Regression | 20.19 | 16.15 | 967 |
+| *Baseline: predict the average* | *40.50* | *35.12* | *17,773* |
 
-Anomaly detection (LSTM autoencoder, 20 held-out engines): precision 0.73, recall 0.79, F1 0.76; false-alarm rate
-11.6 % over all non-degraded windows and 0.0 % inside the healthy phase; a sustained alarm is raised a median of
-49 cycles before failure; reconstruction error is 3.6× higher in the last 50 cycles than in the healthy phase.
+Anomaly detection (LSTM autoencoder, 20 held-out validation engines): precision 0.60, recall 0.93, F1 0.73;
+false-alarm rate 23.7 % over all non-degraded windows and 2.4 % inside the healthy phase; a sustained alarm is raised
+a median of 84 cycles before failure; reconstruction error is about 3.4× higher in the last 50 cycles than in the
+healthy phase.
 
 **How to read this honestly**
 
-* On this synthetic data the deep sequence models did **not** beat the classical baselines. The three networks
-  overfit the 80 training engines (training loss keeps falling while validation loss stalls — see
-  `training_history.png`), and a plain Ridge regression on the *flattened* 30-cycle window reached RMSE ≈ 18.8 in a
-  diagnostic run, so the history does carry signal the networks are not extracting. The synthetic engines also carry
-  engine-specific offsets that make a short window ambiguous. Do not read the ranking as a verdict on real C-MAPSS,
-  where sequence models normally win — run the pipeline on the real files to find out.
-* The test set has only 100 engines, so RMSE differences of 1–2 points between the deep models are within noise.
+* These are single runs with one random seed, and the test set has only 100 engines, so gaps of 1–2 RMSE points
+  between neighbouring models may be noise.
 * The "best" model is picked by test RMSE (see *Method notes*), which is slightly optimistic.
+* C-MAPSS is a simulation, so these numbers say nothing about accuracy on field data from real machines.
+* On the synthetic fallback data the ranking was reversed: Linear Regression beat all three neural networks.
 
 ## Method notes
 
@@ -141,7 +143,8 @@ Anomaly detection (LSTM autoencoder, 20 held-out engines): precision 0.73, recal
   train at O(1) scale (otherwise Adam needs thousands of steps just to reach the target magnitude).
 * **Huber delta** — the networks use `Huber(delta=10)` instead of Keras' default `'huber'` (delta = 1, which is
   effectively L1 on a 0–125 cycle scale and biased the GRU towards predicting too much remaining life). Delta was
-  chosen on validation RMSE among {1, 10, 30} using the GRU, then applied to all three networks (`config.HUBER_DELTA`).
+  chosen on validation RMSE among {1, 10, 30} using the GRU on the synthetic data, then applied to all three
+  networks (`config.HUBER_DELTA`); it was not re-tuned on FD001.
 * **Transformer** — sensors are projected to a 64-wide model dimension and a learned positional embedding is added;
   without positions, attention + average pooling cannot see the order of cycles.
 * **Model selection** — the "best" model is the one with the lowest test RMSE, i.e. the standard C-MAPSS benchmark
@@ -150,7 +153,8 @@ Anomaly detection (LSTM autoencoder, 20 held-out engines): precision 0.73, recal
 * **Anomaly detection** — the autoencoder is trained on the first 40 % of the life of most training engines;
   threshold = mean + 2·std of its reconstruction error on healthy windows of **15 % of training engines held back
   from fitting**. (Computing it on the windows the autoencoder was fit on is optimistic — an autoencoder reconstructs
-  its own training data better than new engines — and gave a 36 % false-alarm rate in testing; that fit-window
+  its own training data better than new engines — and gave a 36 % false-alarm rate on the synthetic data; that
+  fit-window
   threshold is still stored in `anomaly_threshold.json` for reference.) Evaluation uses separate held-out engines:
   a window is "truly degraded" when it ends ≤ 50 cycles before failure, and an alarm needs 3 consecutive flagged
   windows. The false-alarm rate is reported both over all non-degraded windows (includes mid-life windows that are

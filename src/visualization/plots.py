@@ -1,5 +1,5 @@
 """
-plots.py â€” every figure of the project, saved as PNG into results/plots/.
+plots.py — every figure of the project, saved as PNG into results/plots/.
 
 Visual rules (static charts, so values are labelled directly instead of via tooltips):
   * one validated categorical palette (blue / orange), diverging blue<->red with a gray
@@ -131,7 +131,7 @@ def plot_sensor_trends(df: pd.DataFrame, feature_cols: List[str], engine_id: int
     handles = [plt.Line2D([], [], color=C["blue_light"], lw=1.2, label="raw reading"),
                plt.Line2D([], [], color=C["blue_dark"], lw=1.8, label="10-cycle moving average")]
     fig.legend(handles=handles, loc="upper right", ncol=2, bbox_to_anchor=(0.99, 0.985))
-    fig.suptitle(f"Sensor degradation over time â€” engine #{engine_id} ({len(g)} cycles to failure)",
+    fig.suptitle(f"Sensor degradation over time — engine #{engine_id} ({len(g)} cycles to failure)",
                  x=0.01, ha="left", fontsize=14, fontweight="bold", y=0.985)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     return _save(fig, "sensor_trends.png", out_dir)
@@ -185,7 +185,7 @@ def plot_correlation_heatmap(corr: pd.DataFrame, out_dir: Path = PLOTS_DIR) -> P
                 ax.text(j + 0.5, i + 0.5, f"{r:.2f}", ha="center", va="center", fontsize=8,
                         color=_label_color(DIVERGING((r + 1) / 2)[:3]))
     ax.tick_params(length=0)
-    ax.set_title("Sensor-to-sensor correlation (training data, incl. RUL; values shown for |r| â‰¥ 0.5)",
+    ax.set_title("Sensor-to-sensor correlation (training data, incl. RUL; values shown for |r| ≥ 0.5)",
                  loc="left", pad=14)
     fig.tight_layout()
     return _save(fig, "correlation_heatmap.png", out_dir)
@@ -213,19 +213,19 @@ def _plot_model_bars(results: pd.DataFrame, metric: str, title: str, ylabel: str
                     textcoords="offset points", ha="center", va="bottom", fontsize=10.5, color=C["ink"])
     ax.margins(y=0.12)
     ax.set_title(title, pad=24)
-    ax.text(0.0, 1.02, f"lower is better â€” best: {df['Model'][0]}", transform=ax.transAxes,
+    ax.text(0.0, 1.02, f"lower is better — best: {df['Model'][0]}", transform=ax.transAxes,
             va="bottom", ha="left", fontsize=10, color=C["ink2"])
     fig.tight_layout()
     return _save(fig, filename, out_dir)
 
 
 def plot_model_comparison_rmse(results: pd.DataFrame, out_dir: Path = PLOTS_DIR) -> Path:
-    return _plot_model_bars(results, "RMSE", "Model comparison â€” RMSE on the test engines",
+    return _plot_model_bars(results, "RMSE", "Model comparison — RMSE on the test engines",
                             "RMSE (cycles)", "model_comparison_rmse.png", out_dir)
 
 
 def plot_model_comparison_nasa(results: pd.DataFrame, out_dir: Path = PLOTS_DIR) -> Path:
-    return _plot_model_bars(results, "NASA Score", "Model comparison â€” NASA asymmetric score",
+    return _plot_model_bars(results, "NASA Score", "Model comparison — NASA asymmetric score",
                             "NASA score", "model_comparison_nasa.png", out_dir, log_if_wide=True)
 
 
@@ -247,7 +247,7 @@ def plot_rul_predictions(y_true: np.ndarray, y_pred: np.ndarray, model_name: str
     ax.set_xlabel("true RUL (cycles)"); ax.set_ylabel("predicted RUL (cycles)")
     ax.set_title(f"{model_name}: true vs predicted RUL")
     ax.legend(loc="upper left")
-    stats = (f"RMSE {rmse(y_true, y_pred):.1f}  Â·  MAE {mae(y_true, y_pred):.1f}  Â·  "
+    stats = (f"RMSE {rmse(y_true, y_pred):.1f}  ·  MAE {mae(y_true, y_pred):.1f}  ·  "
              f"NASA {nasa_score(y_true, y_pred):,.0f}")
     ax.text(0.98, 0.03, stats, transform=ax.transAxes, ha="right", fontsize=10, color=C["ink2"])
 
@@ -257,7 +257,7 @@ def plot_rul_predictions(y_true: np.ndarray, y_pred: np.ndarray, model_name: str
     ax2.bar(x, err, color=np.where(err > 0, C["orange"], C["blue"]), edgecolor=C["surface"],
             linewidth=0.6, width=0.85)
     ax2.axhline(0, color=C["axis"], lw=1.0)
-    ax2.set_xlabel("test engines, sorted by true RUL (shortest remaining life â†’ longest)")
+    ax2.set_xlabel("test engines, sorted by true RUL (shortest remaining life → longest)")
     ax2.set_ylabel("prediction error (cycles)")
     ax2.set_title("Error per engine (above zero = late)")
     ax2.grid(axis="x", visible=False)
@@ -287,7 +287,7 @@ def plot_training_history(histories: Dict[str, dict], out_dir: Path = PLOTS_DIR)
         ax.set_xlabel("epoch"); ax.set_ylabel("Huber loss (log scale)")
         ax.set_title(name)
         ax.legend(loc="upper right")
-    fig.suptitle("Training history â€” loss per epoch", x=0.01, ha="left", fontsize=14,
+    fig.suptitle("Training history — loss per epoch", x=0.01, ha="left", fontsize=14,
                  fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     return _save(fig, "training_history.png", out_dir)
@@ -316,7 +316,7 @@ def plot_anomaly_detection(anomaly: dict, engine_id: Optional[int] = None,
     ax.text(HEALTHY_FRACTION * life / 2, 0.97, "healthy phase\n(autoencoder trained on this)",
             transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=9.5, color=C["ink2"])
     ax.plot(g["end_cycle"], g["error"], color=C["blue"], lw=1.6, label="reconstruction error")
-    ax.axhline(thr, color=C["critical"], lw=1.2, ls="--", label=f"threshold = mean + 2Â·std ({thr:.4f})")
+    ax.axhline(thr, color=C["critical"], lw=1.2, ls="--", label=f"threshold = mean + 2·std ({thr:.4f})")
     flagged = g[g["flag"]]
     ax.scatter(flagged["end_cycle"], flagged["error"], s=44, color=C["critical"], edgecolor=C["surface"],
                linewidth=0.8, zorder=4, label=f"flagged anomalous ({len(flagged)} windows)")
@@ -340,7 +340,7 @@ def plot_anomaly_detection(anomaly: dict, engine_id: Optional[int] = None,
              fontsize=9.5, color=C["ink2"])
     ax2.set_yscale("log"); _plain_log_axis(ax2)
     ax2.invert_xaxis()
-    ax2.set_xlabel("cycles remaining until failure (time runs left â†’ right)")
+    ax2.set_xlabel("cycles remaining until failure (time runs left → right)")
     ax2.set_ylabel("reconstruction error (log scale)")
     ax2.set_title(f"All {anomaly['n_engines']} held-out engines")
     _legend_below(ax2)
@@ -364,7 +364,7 @@ def plot_feature_importance(importance: Dict[str, float], top_n: int = 15,
     ax.grid(axis="y", visible=False)
     ax.margins(x=0.1)
     ax.set_xlabel("XGBoost feature importance (gain share)")
-    ax.set_title(f"What drives the XGBoost RUL prediction â€” top {len(items)} sensors")
+    ax.set_title(f"What drives the XGBoost RUL prediction — top {len(items)} sensors")
     fig.tight_layout()
     return _save(fig, "feature_importance.png", out_dir)
 
@@ -392,26 +392,26 @@ def plot_sliding_window_diagram(window_size: int = WINDOW_SIZE, step_size: int =
 
     # timeline of cycles
     n_cells, x0, y_tl = 18, 1.0, 11.2
-    ax.text(x0, y_tl + 1.45, "one engine's sensor stream â€” one row per cycle", fontsize=10.5, color=C["ink2"])
+    ax.text(x0, y_tl + 1.45, "one engine's sensor stream — one row per cycle", fontsize=10.5, color=C["ink2"])
     for i in range(n_cells):
         box(x0 + i * 0.95, y_tl, 0.9, 0.9, C["mid"], C["axis"], text=str(i + 1), fs=8.5, tc=C["ink2"], lw=0.8,
             round_=0.06)
-    ax.text(x0 + n_cells * 0.95 + 0.15, y_tl + 0.45, "â€¦  failure", fontsize=10, color=C["ink2"], va="center")
+    ax.text(x0 + n_cells * 0.95 + 0.15, y_tl + 0.45, "…  failure", fontsize=10, color=C["ink2"], va="center")
     ax.annotate("", xy=(x0 + n_cells * 0.95 + 3.0, y_tl - 0.35), xytext=(x0, y_tl - 0.35),
                 arrowprops=dict(arrowstyle="-|>", color=C["axis"], lw=1.0))
     ax.text(x0 + n_cells * 0.95 + 3.0, y_tl - 0.75, "time (cycles)", ha="right", fontsize=9, color=C["muted"])
 
     # three consecutive windows
     wdraw = 9
-    colours = [(C["blue"], "Window 1", f"cycles 1 â€¦ W"),
-               (C["orange"], "Window 2", f"cycles 1+S â€¦ W+S"),
-               (C["blue_dark"], "Window 3", f"cycles 1+2S â€¦ W+2S")]
+    colours = [(C["blue"], "Window 1", f"cycles 1 … W"),
+               (C["orange"], "Window 2", f"cycles 1+S … W+S"),
+               (C["blue_dark"], "Window 3", f"cycles 1+2S … W+2S")]
     for k, (col, name, span) in enumerate(colours):
         y = 8.7 - k * 1.85
         xs = x0 + k * step_size * 0.95
         box(xs, y, wdraw * 0.95 - 0.05, 1.15, col, col, alpha=0.18, lw=1.6)
         box(xs + (wdraw - 1) * 0.95, y, 0.9, 1.15, col, col, alpha=0.95, lw=1.0, round_=0.06)   # last cycle
-        ax.text(xs + 0.25, y + 0.575, f"{name}  Â·  {span}", va="center", fontsize=10.5, color=C["ink"])
+        ax.text(xs + 0.25, y + 0.575, f"{name}  ·  {span}", va="center", fontsize=10.5, color=C["ink"])
         # arrow from the window's last cycle to its label
         end_x = xs + wdraw * 0.95
         ax.add_patch(FancyArrowPatch((end_x + 0.1, y + 0.575), (21.2, y + 0.575), arrowstyle="-|>",
@@ -425,15 +425,15 @@ def plot_sliding_window_diagram(window_size: int = WINDOW_SIZE, step_size: int =
     # pipeline strip
     y_p = 1.4
     box(1.0, y_p, 7.6, 2.2, C["surface"], C["blue"], lw=1.6,
-        text=f"X  Â·  shape (n_windows, {window_size}, {n_features})\nnormalized sensors, windows\nnever cross engines", fs=10)
+        text=f"X  ·  shape (n_windows, {window_size}, {n_features})\nnormalized sensors, windows\nnever cross engines", fs=10)
     box(11.2, y_p, 7.0, 2.2, C["surface"], C["blue"], lw=1.6,
-        text="Model\nLSTM Â· GRU Â· Transformer\n(baselines see the last cycle only)", fs=10)
+        text="Model\nLSTM · GRU · Transformer\n(baselines see the last cycle only)", fs=10)
     box(21.4, y_p, 7.8, 2.2, C["surface"], C["blue"], lw=1.6,
         text="predicted RUL\n(cycles until maintenance)", fs=10)
     for xa, xb in ((8.75, 11.05), (18.35, 21.25)):
         ax.add_patch(FancyArrowPatch((xa, y_p + 1.1), (xb, y_p + 1.1), arrowstyle="-|>",
                                      mutation_scale=14, color=C["ink2"], lw=1.4))
-    ax.text(1.0, 0.55, "Validation engines are held out whole â€” overlapping windows of one engine are never "
+    ax.text(1.0, 0.55, "Validation engines are held out whole — overlapping windows of one engine are never "
             "split across train and validation.", fontsize=9.5, color=C["ink2"])
     return _save(fig, "sliding_window_diagram.png", out_dir)
 
@@ -460,7 +460,7 @@ def generate_all_plots(data: PlotData, out_dir: Path = PLOTS_DIR) -> Dict[str, P
     if data.importance:
         paths.append(plot_feature_importance(data.importance, out_dir=out_dir))
     else:
-        logger.warning("No XGBoost feature importances available â€” skipping feature_importance.png")
+        logger.warning("No XGBoost feature importances available — skipping feature_importance.png")
     paths.append(plot_sliding_window_diagram(data.window_size, data.step_size,
                                              len(data.feature_cols), out_dir))
     return {p.name: p for p in paths}
